@@ -1,0 +1,93 @@
+[
+  {
+    "id": "engine_boost",
+    "name": "Engine Boost",
+    "desc": "+30% thrust",
+    "maxStacks": 3,
+    "stats": { "thrust": { "mul": 1.3 } }
+  },
+  {
+    "id": "nimble",
+    "name": "Nimble",
+    "desc": "+30% turn rate",
+    "maxStacks": 3,
+    "stats": { "turnRate": { "mul": 1.3 } }
+  },
+  {
+    "id": "overdrive",
+    "name": "Overdrive",
+    "desc": "+25% top speed, +20% drag",
+    "maxStacks": 2,
+    "stats": { "maxSpeed": { "mul": 1.25 }, "drag": { "mul": 1.2 } }
+  },
+  {
+    "id": "rapid_fire",
+    "name": "Rapid Fire",
+    "desc": "-30% fire cooldown",
+    "maxStacks": 3,
+    "stats": { "fireCooldown": { "mul": 0.7 } }
+  },
+  {
+    "id": "heavy_rounds",
+    "name": "Heavy Rounds",
+    "desc": "+10 damage, -15% bullet speed",
+    "maxStacks": 3,
+    "stats": { "bulletDamage": { "add": 10 }, "bulletSpeed": { "mul": 0.85 } }
+  },
+  {
+    "id": "big_rounds",
+    "name": "Big Rounds",
+    "desc": "+80% bullet size",
+    "maxStacks": 2,
+    "stats": { "bulletRadius": { "mul": 1.8 } }
+  },
+  {
+    "id": "scattershot",
+    "name": "Scattershot",
+    "desc": "+1 bullet per shot, -30% damage",
+    "maxStacks": 2,
+    "stats": { "bulletCount": { "add": 1 }, "bulletDamage": { "mul": 0.7 } }
+  },
+  {
+    "id": "ricochet",
+    "name": "Ricochet",
+    "desc": "Bullets bounce off walls 2 more times",
+    "maxStacks": 2,
+    "stats": { "bulletBounces": { "add": 2 } }
+  },
+  {
+    "id": "sticky_mines",
+    "name": "Sticky Mines",
+    "desc": "Bullets that hit a wall stick as mines for 4s",
+    "maxStacks": 1,
+    "stats": { "stickyDuration": { "add": 4 } }
+  },
+  {
+    "id": "warhead",
+    "name": "Warhead",
+    "desc": "Bullets explode for 50% splash within 70 units",
+    "maxStacks": 2,
+    "stats": { "explodeRadius": { "add": 70 } }
+  },
+  {
+    "id": "seeker",
+    "name": "Seeker",
+    "desc": "Bullets home toward the nearest enemy at 2.5 rad/s",
+    "maxStacks": 2,
+    "stats": { "homing": { "add": 2.5 } }
+  },
+  {
+    "id": "long_shot",
+    "name": "Long Shot",
+    "desc": "+50% bullet lifetime, +15% bullet speed",
+    "maxStacks": 2,
+    "stats": { "bulletLifetime": { "mul": 1.5 }, "bulletSpeed": { "mul": 1.15 } }
+  },
+  {
+    "id": "reinforced",
+    "name": "Reinforced",
+    "desc": "+40 HP, -10% thrust, +10% hull size",
+    "maxStacks": 2,
+    "stats": { "hpMax": { "add": 40 }, "thrust": { "mul": 0.9 }, "radius": { "mul": 1.1 } }
+  }
+]
