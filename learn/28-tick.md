@@ -1,14 +1,33 @@
 # 14. One tick
 
-<!--PROSE:intro-->
+The five-line order, and why each line is where it is. The cached length means an object spawned during the pass is not updated in the same tick, so spawn order cannot leak into simulation results.
 
 ## What you're building
 
-<!--PROSE:contract-->
+```ts
+export function stepWorld(w: World, dt: number): void;
+```
+
+1. Clear last tick's events.
+2. CACHE `objects.length`, then update every alive object once.
+3. Call `collide(w)`.
+4. Call `w.flush()`.
+5. Increment `w.tick`.
 
 ## Background
 
-<!--PROSE:background-->
+The signature takes no input — a caller sets `ship.k` first, which is what lets one function serve one ship or six.
+
+```mermaid
+graph TD
+  Start --> ClearEvents
+  ClearEvents --> UpdateObjects
+  UpdateObjects --> Collide
+  Collide --> Flush
+  Flush --> End
+```
+
+The determinism test: two worlds driven by the same 120-entry input script agree after every tick, and a third that differs at exactly one tick ends more than 10 px away, which is the anti-no-op guard that stops the test passing on a stub.
 
 ## Your turn
 
@@ -156,11 +175,11 @@ describe('stepWorld', () => {
 ```
 
 ```hint for=tick
-TODO-HINT-1
+Store `w.objects.length` before entering the update loop.
 ```
 
 ```hint for=tick
-TODO-HINT-2
+Only call `update` if `o.alive` is true.
 ```
 
 ```preview for=tick
@@ -322,4 +341,6 @@ export function mount(canvas: HTMLCanvasElement): () => void {
 
 ## Why this shape
 
-<!--PROSE:why-->
+A strict, reproducible order guarantees that the host and the peer end up in exactly the same state.
+
+Compare the flat version in `src/sim/step.ts` and link [Simulation](../docs/#/simulation).

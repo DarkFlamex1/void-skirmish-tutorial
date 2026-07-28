@@ -1,14 +1,38 @@
 # 10. The World that owns them
 
-<!--PROSE:intro-->
+The World owns the objects and their order. Deferred add/remove ensures that spawning mid-tick must not change what any other machine computes.
 
 ## What you're building
 
-<!--PROSE:contract-->
+```ts
+export class World {
+  tick = 0; objects: GameObject[] = []; events: SimEvent[] = []; nextId = 1; stats: Stats;
+  constructor(stats: Stats);
+  add<T extends GameObject>(o: T): T;
+  kill(o: GameObject): void;
+  byId(id: number): GameObject | undefined;
+  ofKind(kind: Kind, out: GameObject[]): GameObject[];
+  emit(e: SimEvent): void;
+  flush(): void;
+}
+```
+
+1. Initialize state through a standard assignment in the constructor.
+2. `add` assigns `this.nextId++`, queues into `pending`, and returns the object (it is not visible until flush).
+3. `kill` only sets `alive = false`.
+4. `byId` provides O(1) lookups.
+5. `ofKind` clears and refills the caller's array.
+6. `flush` appends `pending` in insertion order, drops dead objects, and rebuilds the index.
 
 ## Background
 
-<!--PROSE:background-->
+`ofKind` refills the caller's array so a per-frame query allocates nothing. `emit` appends and nothing here clears `events` — that is the tick function's job.
+
+```mermaid
+graph LR
+  World --> GameObject
+  World --> SimEvent
+```
 
 ## Your turn
 
@@ -164,17 +188,19 @@ describe('World.emit', () => {
 ```
 
 ```hint for=world
-TODO-HINT-1
+`add` assigns `id` and pushes to `this.pending`.
 ```
 
 ```hint for=world
-TODO-HINT-2
+`flush` rebuilds the array by copying alive objects back into it.
 ```
 
 ```hint for=world
-TODO-HINT-3
+Rebuild `this.index` at the end of `flush`.
 ```
 
 ## Why this shape
 
-<!--PROSE:why-->
+Separating state changes from execution allows us to iterate cleanly over entities without mid-loop splice surprises.
+
+Read more in [Simulation](../docs/#/simulation).

@@ -1,14 +1,21 @@
 # 32. Two clients, one truth
 
-<!--PROSE:intro-->
+The final preview. Watch the host and peer run side by side, and see how prediction and interpolation handle extreme network conditions.
 
 ## What you're building
 
-<!--PROSE:contract-->
+No code to write. Observe the preview and verify the behaviour against the checklist.
 
 ## Background
 
-<!--PROSE:background-->
+Run this manual checklist:
+
+1. Latency 0 / jitter 0 / loss 0 makes them visually identical.
+2. Latency 200 moves the peer's own ship on the very next frame while the peer's targets visibly trail the host's.
+3. Loss 30% makes the peer's targets hold position briefly and then resume, never overshoot and snap back.
+4. Latency 400 then back to 0 converges smoothly except for a single hard snap past 120 px.
+
+Note: moving a slider rebuilds the link and both sessions.
 
 ## See it break
 
@@ -142,4 +149,6 @@ export function mount(root: HTMLElement): () => void {
 
 ## Why this shape
 
-<!--PROSE:why-->
+To go real: swap `Net` for `src/net/peer.ts`'s `host()`/`join()`, add the `hello` and `match` messages, keep a per-peer ack record instead of one number, and cap at `MAX_PLAYERS`.
+
+We deliberately skipped server-side lag compensation. Read more in [Prediction](../docs/#/prediction), [Networking](../docs/#/networking), [Sessions](../docs/#/sessions) and [Player flow](../docs/#/player-flow).

@@ -1,14 +1,34 @@
 # 31. Living with latency
 
-<!--PROSE:intro-->
+Living with latency. A peer has no simulation for remote entities at all, so it must render in the past and interpolate between the two ring frames that bracket that moment.
 
 ## What you're building
 
-<!--PROSE:contract-->
+```ts
+export function createPeerSession(stats: Stats, net: Net, dt: number, now: () => number): Session & { frames(): number };
+```
+
+1. On snapshot: ignore if `tick <= lastTick`. 
+2. Decode into the peer world. Rebuild `predicted` from the authoritative ship, then `replay(history, s.ack)`.
+3. The new visual offset is `(what was shown) - (where prediction now is)`. Beyond `HARD_SNAP_DIST`, zero the offset.
+4. Capture a new frame into the 16-slot ring, stamped with `now()`.
+5. `tick(k)` bumps `seq`, steps `predicted`, and counts a local predicted `fire` event.
+6. `view()` decays offsets by `CORRECTION_DECAY`. It blends the two ring frames bracketing `now() - INTERP_DELAY_MS`. With no bracket, HOLD the newest.
 
 ## Background
 
-<!--PROSE:background-->
+```mermaid
+graph LR
+  Snapshot --> Decode
+  Decode --> Ring
+  Ring --> Blend
+  Blend --> View
+  Snapshot --> Replay
+  Replay --> PredictedShip
+  PredictedShip --> View
+```
+
+The peer interpolates inside `view()` while local and host sessions leave interpolation to their caller. That asymmetry is the lesson.
 
 ## Your turn
 
@@ -356,17 +376,21 @@ describe('createPeerSession reconciliation', () => {
 ```
 
 ```hint for=reconcile
-TODO-HINT-1
+Calculate offset using the difference between the previously visible coordinates and the newly predicted ones.
 ```
 
 ```hint for=reconcile
-TODO-HINT-2
+Use `Math.hypot(offX, offY) > HARD_SNAP_DIST` to check for hard snaps.
 ```
 
 ```hint for=reconcile
-TODO-HINT-3
+Blend factor is `(target - a.at) / (b.at - a.at)`.
 ```
 
 ## Why this shape
 
-<!--PROSE:why-->
+The visual error is measured against what the player was already looking at, so a correction is never visible as a jump. Extrapolation is what makes remote entities overshoot and snap back, which is why we hold the newest frame instead.
+
+`view().tick` comes from the blended snapshots so it advances by `snapEvery`, not by 1. `score()` counts only the shots it predicted because hits are the host's to know. 
+
+Read more in [Prediction](../docs/#/prediction).

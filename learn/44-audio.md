@@ -1,14 +1,25 @@
 # 23. Sound from events
 
-<!--PROSE:intro-->
+Sound from events. Also a new subsystem, and thirty lines for the same reason. Oscillators only, zero asset files, five recipes.
 
 ## What you're building
 
-<!--PROSE:contract-->
+```ts
+export type SfxSpec = { freq: number; ms: number; type: OscillatorType; gain: number };
+export function sfxFor(e: SimEvent): SfxSpec | null;
+export function playAll(ctx: AudioContext, events: readonly SimEvent[], now: number): void;
+```
+
+1. Map `fire` to 660/45/square/0.06, `hit` to 320/60/triangle/0.10, `kill` to 140/220/sawtooth/0.14, `bounce` to 220/35/sine/0.05, `expire` to null.
+2. `playAll` connects an `OscillatorNode` to a `GainNode`, ramps gain to 0 over `ms`, and starts/stops it.
 
 ## Background
 
-<!--PROSE:background-->
+`playAll` is pure side effect and is deliberately not unit-tested; the preview is its proof. 
+
+| API | Purpose | Link |
+| --- | --- | --- |
+| `AudioContext` | Audio node graph | [MDN](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext) |
 
 ## Your turn
 
@@ -62,13 +73,15 @@ describe('sfxFor', () => {
 ```
 
 ```hint for=audio
-TODO-HINT-1
+Switch on `e.t` to map events to `SfxSpec`.
 ```
 
 ```hint for=audio
-TODO-HINT-2
+Use `ctx.createOscillator()` and `ctx.createGain()`.
 ```
 
 ## Why this shape
 
-<!--PROSE:why-->
+A browser will not start an `AudioContext` before a user gesture.
+
+Read more in [Presentation](../docs/#/presentation).

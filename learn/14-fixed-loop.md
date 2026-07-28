@@ -1,14 +1,32 @@
 # 5. The fixed timestep
 
-<!--PROSE:intro-->
+Build a fixed-timestep accumulator. This is the pivot of the engine: the display refreshes at whatever rate it likes, but the simulation only ever advances in whole `stepMs` slices. This is what lets two machines agree at all.
 
 ## What you're building
 
-<!--PROSE:contract-->
+```ts
+export type Stepper = {
+  advance(elapsedMs: number, step: () => void): number;
+  alpha(): number;
+};
+export function makeStepper(stepMs: number, maxSteps: number): Stepper;
+```
+
+1. `advance` adds `elapsedMs` to an accumulator.
+2. While the accumulator is `>= stepMs` AND the step count is `< maxSteps`, call `step()`, subtract `stepMs`, and increment the step count.
+3. If the step count hits `maxSteps`, drop the backlog (set accumulator to 0) instead of banking it.
+4. Return the number of steps that ran.
+5. `alpha` returns the leftover fraction of one step, always in `[0, 1)`.
 
 ## Background
 
-<!--PROSE:background-->
+A 100 ms frame at a 1000/60 ms step yields **5** steps, not 6, because 6 × 16.666… is 100.000000000000014. Pixi's `maxElapsedMS = 100` clamp is roughly six steps. We set `MAX_STEPS = 8` so the spiral-of-death guard sits ABOVE the largest frame Pixi will ever report, not below.
+
+`alpha` is the remainder, which we use later to blend frames smoothly.
+
+| API | Purpose | Link |
+| --- | --- | --- |
+| `app.ticker` | The render loop | [docs](https://pixijs.download/release/docs/ticker.Ticker.html) |
 
 ## Your turn
 
@@ -105,13 +123,15 @@ describe('makeStepper', () => {
 ```
 
 ```hint for=fixed-loop
-TODO-HINT-1
+Accumulate `elapsedMs` across frames.
 ```
 
 ```hint for=fixed-loop
-TODO-HINT-2
+Use a `while` loop to run `step()` and subtract `stepMs`.
 ```
 
 ## Why this shape
 
-<!--PROSE:why-->
+A fixed timestep is a strict networking requirement: floating-point math across different frame rates yields completely different positions within seconds.
+
+Read more about loops in [Sessions](../docs/#/sessions).

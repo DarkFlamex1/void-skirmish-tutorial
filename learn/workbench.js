@@ -88,13 +88,13 @@ function bootMonaco() {
     require.config({ paths: { vs: `${MONACO_DIR}/vs` } });
     require(['vs/editor/editor.main'], resolve);
   })).then(async () => {
-    const res = await fetch('vendor/pixi.d.ts', { cache: 'force-cache' });
-    if (!res.ok) throw new Error(`vendor/pixi.d.ts: HTTP ${res.status}`);
+    const res = await fetch('vendor/pixi.d.ts.txt', { cache: 'force-cache' });
+    if (!res.ok) throw new Error(`vendor/pixi.d.ts.txt: HTTP ${res.status}`);
     const pixiDts = await res.text();
 
     const ts = monaco.languages.typescript;
     ts.typescriptDefaults.setCompilerOptions({
-      target: ts.ScriptTarget.ES2022,
+      target: ts.ScriptTarget.ESNext,
       module: ts.ModuleKind.ESNext,
       moduleResolution: ts.ModuleResolutionKind.NodeJs,
       baseUrl: 'file:///',
@@ -361,9 +361,10 @@ function runInWorker(testUrl) {
 /** Pixi/DOM exercises: WebGL and KeyboardEvent do not exist in a worker, so these run here. */
 async function runOnPage(testUrl) {
   try {
-    const H = await import(HARNESS_URL);
+    const dynImport = new Function('u', 'return import(u)');
+    const H = await dynImport(HARNESS_URL);
     H.__reset();
-    await import(testUrl);
+    await dynImport(testUrl);
     return { results: await H.__run() };
   } catch (err) {
     return { error: `${err && err.name === 'CompileError' ? '' : `${(err && err.name) || 'Error'}: `}${(err && err.message) || err}` };
@@ -642,7 +643,8 @@ function createPanel(host, ex) {
       const uri = uriFor(previewPathOf(ex));
       setModel(uri, ex.preview);
       const url = await linkEntry(uri, `preview(${ex.id})`, ctx);
-      const mod = await import(url);
+      const dynImport = new Function('u', 'return import(u)');
+      const mod = await dynImport(url);
       if (state.disposed) { revokeContext(ctx); return; }
       state.previewStop = mod.mount(target) || null;
       if (ctx.banner.size) {

@@ -1,14 +1,27 @@
 # 24. Words are DOM
 
-<!--PROSE:intro-->
+The canvas draws the world, the DOM draws the words.
 
 ## What you're building
 
-<!--PROSE:contract-->
+```ts
+export function esc(s: string): string;
+export function hudHtml(sc: Score, hp: number, hpMax: number, tick: number): string;
+```
+
+1. `esc` escapes `&`, `<`, `>`, and `"`.
+2. `hudHtml` renders the health bar (`<div class="hpfill" style="width:NN%">`), the score, accuracy as a WHOLE-number percent, streak, and tick.
+3. Do not return `NaN` when `hpMax` is 0.
 
 ## Background
 
-<!--PROSE:background-->
+```mermaid
+graph TD
+  RenderView --> HUD
+  Score --> HUD
+```
+
+`esc('&amp;')` is `'&amp;amp;'`.
 
 ## Your turn
 
@@ -79,13 +92,15 @@ describe('hudHtml', () => {
 ```
 
 ```hint for=hud
-TODO-HINT-1
+Replace `&` first, then `<` and `>`, then `"`.
 ```
 
 ```hint for=hud
-TODO-HINT-2
+Calculate the percentage using `hpMax > 0 ? (hp / hpMax) * 100 : 0`.
 ```
 
 ## Why this shape
 
-<!--PROSE:why-->
+The HUD re-renders on state change, never per rendered frame: the exported `src/main.ts` only rebuilds it on a frame where at least one simulation step ran. 
+
+Read more in [Presentation](../docs/#/presentation).

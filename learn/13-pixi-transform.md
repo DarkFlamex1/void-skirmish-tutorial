@@ -1,14 +1,26 @@
 # 4. Moving things
 
-<!--PROSE:intro-->
+Move things around the screen. A peer has no simulation for remote entities; it only receives snapshots. By mutating `position`, `rotation`, and `scale`, we draw those snapshots without recalculating geometry.
 
 ## What you're building
 
-<!--PROSE:contract-->
+```ts
+export function place(g: Container, x: number, y: number, rot: number, scale: number): void;
+export function spin(g: Container, dt: number, radPerSec: number): void;
+```
+
+1. `place` sets the `position.set(x, y)`, `rotation`, and a uniform `scale.set(scale)`.
+2. `spin` adds `radPerSec * dt` to the rotation, touching nothing else.
 
 ## Background
 
-<!--PROSE:background-->
+Every `Container` (and `Graphics`) has a transform.
+
+| API | Purpose | Link |
+| --- | --- | --- |
+| `position.set` | Set X and Y | [docs](https://pixijs.download/release/docs/scene.Container.html#position) |
+| `rotation` | Set angle in radians | [docs](https://pixijs.download/release/docs/scene.Container.html#rotation) |
+| `scale.set` | Set X and Y scale | [docs](https://pixijs.download/release/docs/scene.Container.html#scale) |
 
 ## Your turn
 
@@ -70,11 +82,11 @@ describe('spin', () => {
 ```
 
 ```hint for=pixi-transform
-TODO-HINT-1
+Set properties on the `Container` object.
 ```
 
 ```hint for=pixi-transform
-TODO-HINT-2
+Use `g.position.set(x, y)` and `g.scale.set(scale)`.
 ```
 
 ```preview for=pixi-transform
@@ -128,4 +140,6 @@ export function mount(canvas: HTMLCanvasElement): () => void {
 
 ## Why this shape
 
-<!--PROSE:why-->
+Writing transforms is fast and allocates nothing. Three `spin(g, 1/60, Math.PI)` calls give `Math.PI / 20`. The preview shows the orbit container carrying the hull around while the hull spins inside it.
+
+Read more in [Presentation](../docs/#/presentation).

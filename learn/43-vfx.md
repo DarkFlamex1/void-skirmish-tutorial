@@ -1,14 +1,27 @@
 # 22. Particles and shake
 
-<!--PROSE:intro-->
+Particles and shake. This is a NEW subsystem — `src/` has no particles or screen shake at all.
 
 ## What you're building
 
-<!--PROSE:contract-->
+```ts
+export type Particle = { x: number; y: number; vx: number; vy: number; life: number; maxLife: number; size: number };
+export type Vfx = { particles: Particle[]; shake: number; frame: number; next: number };
+export function createVfx(max: number): Vfx;
+export function onEvents(vfx: Vfx, events: readonly SimEvent[]): void;
+export function stepVfx(vfx: Vfx, dt: number): void;
+export function shakeOffset(vfx: Vfx): { x: number; y: number };
+```
+
+1. `createVfx` allocates the WHOLE pool once.
+2. `onEvents`: `fire` -> 3 particles, `hit` -> 8, `kill` -> 24 plus `shake = min(1, shake + 0.6)`.
+3. Reuse pool slots through `next`; never grow the array.
+4. `stepVfx`: integrate, `shake *= 1 - 6*dt` (snap to EXACTLY 0 below 0.01), `frame++`.
+5. `shakeOffset` derives from `shake` and `frame` ONLY.
 
 ## Background
 
-<!--PROSE:background-->
+`Vfx` carries a fourth field, `next`: the write cursor into the fixed pool. It is what makes particle reuse deterministic without `Math.random()`. Direction and speed come from the golden angle and `frame`.
 
 ## Your turn
 
@@ -122,11 +135,11 @@ describe('shake', () => {
 ```
 
 ```hint for=vfx
-TODO-HINT-1
+Use `GOLDEN * (vfx.frame + j) + j * 0.37` to scatter angles deterministically.
 ```
 
 ```hint for=vfx
-TODO-HINT-2
+Do not use `Math.random()`.
 ```
 
 ```preview for=vfx
@@ -224,4 +237,6 @@ export function mount(canvas: HTMLCanvasElement): () => void {
 
 ## Why this shape
 
-<!--PROSE:why-->
+This subsystem is short precisely because the simulation emits events instead of calling `spawnParticle()` inline. Two machines must produce identical shake.
+
+Read more in [Presentation](../docs/#/presentation).
