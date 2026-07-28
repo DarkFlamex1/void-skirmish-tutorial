@@ -194,3 +194,69 @@ and it produces a third frame in the same format — which then feeds `present`,
 exchange for never extrapolating. [64. Living with latency](64-reconcile.md) spends it, and
 [prediction](../docs/#/prediction) documents the shipped game making the same trade with the same
 constant.
+
+```preview for=blend
+import { createApp } from 'render/app';
+import { makeStepper } from 'core/loop';
+import { blend } from 'render/blend';
+import { newRenderView, copyInto } from 'sim/view';
+import { Graphics, GraphicsContext } from 'pixi.js';
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+
+    const SHIP_CTX = new GraphicsContext().poly([14, 0, -11, 10, -11, -10], true).fill(0x4da3ff);
+    const gRaw = new Graphics(SHIP_CTX);
+    const gBlend = new Graphics(SHIP_CTX);
+    gBlend.tint = 0x55ff55;
+    app.stage.addChild(gRaw, gBlend);
+
+    const prev = newRenderView();
+    const next = newRenderView();
+    const out = newRenderView();
+    
+    next.n = 2;
+    next.objects.push(
+      { id: 1, kind: 0, x: 200, y: 300, rot: 0, radius: 14, hp: 100, hpMax: 100 },
+      { id: 2, kind: 0, x: 200, y: 600, rot: 0, radius: 14, hp: 100, hpMax: 100 }
+    );
+    copyInto(next, prev);
+
+    // Simulate at 10Hz to make the jitter very obvious
+    const stepper = makeStepper(100, 8);
+
+    const frame = () => {
+      stepper.advance(app.ticker.deltaMS, () => {
+        copyInto(next, prev);
+        next.objects[0].x += 20;
+        next.objects[1].x += 20;
+        if (next.objects[0].x > 1400) {
+          next.objects[0].x = 200;
+          next.objects[1].x = 200;
+          copyInto(next, prev);
+        }
+      });
+
+      blend(prev, next, stepper.alpha(), out);
+
+      gRaw.position.set(next.objects[0].x, next.objects[0].y);
+      gBlend.position.set(out.objects[1].x, out.objects[1].y);
+    };
+
+    app.ticker.add(frame);
+    app.start();
+
+    teardown = (): void => {
+      app.ticker.remove(frame);
+      app.destroy();
+    };
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

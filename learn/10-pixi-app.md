@@ -144,3 +144,21 @@ The finished game does the same thing at a larger scale: one `createScene()` own
 surface, and `main.ts` calls `app.start()` only once a session exists to drive.
 [Sessions and the fixed-step loop](../docs/#/sessions) covers that side;
 [the presentation layer](../docs/#/presentation) is the tour of the rendering code itself.
+
+```preview for=pixi-app
+import { createApp } from 'render/app';
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    app.start();
+    teardown = (): void => app.destroy();
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

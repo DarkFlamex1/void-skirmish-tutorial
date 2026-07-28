@@ -178,3 +178,31 @@ hold, for no gain.
 The shipped game does exactly this: `src/render/scene.ts` builds its hull and bullet contexts once
 at module level and every pool member shares them. See
 [the presentation layer](../docs/#/presentation).
+
+```preview for=pixi-shapes
+import { createApp } from 'render/app';
+import { shipContext, bulletContext, fromContext } from 'render/shapes';
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    
+    const ship = fromContext(shipContext(0x4da3ff));
+    ship.position.set(800, 450);
+    ship.scale.set(3); // make it big
+
+    const bullet = fromContext(bulletContext(10));
+    bullet.position.set(900, 450);
+    
+    app.stage.addChild(ship, bullet);
+    app.start();
+    teardown = (): void => app.destroy();
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

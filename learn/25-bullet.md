@@ -230,3 +230,75 @@ every later object follows: send what cannot be derived, quantise what is contin
 integers alone, and keep host-only state off the wire entirely.
 
 Compare the flat version this refactors: [simulation — `src/sim/step.ts`](../docs/#/simulation).
+
+```preview for=bullet
+import { createApp } from 'render/app';
+import { bulletContext, fromContext } from 'render/shapes';
+import { place } from 'render/transform';
+import { makeStepper } from 'core/loop';
+import { World } from 'sim/world';
+import { Bullet } from 'sim/bullet';
+import { BASE, DT } from 'core/constants';
+import { Graphics } from 'pixi.js';
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    
+    const w = new World({...BASE});
+    const views = new Map<number, Graphics>();
+    app.stage.addChild(new Graphics().rect(0, 0, 1600, 900).stroke({width: 4, color: 0x555555}));
+
+    const stepper = makeStepper(1000 / 60, 8);
+    let fireTimer = 0;
+
+    const frame = () => {
+      stepper.advance(app.ticker.deltaMS, () => {
+        fireTimer -= DT;
+        if (fireTimer <= 0) {
+          fireTimer = 0.1;
+          const b = w.add(new Bullet());
+          b.x = 800; b.y = 450; b.radius = 4; b.life = 3;
+          const a = Math.random() * Math.PI * 2;
+          b.vx = Math.cos(a) * 800;
+          b.vy = Math.sin(a) * 800;
+        }
+
+        w.events.length = 0;
+        for (const o of w.objects) if (o.alive) o.update(DT, w);
+        w.flush();
+      });
+
+      const aliveIds = new Set<number>();
+      for (const o of w.objects) {
+        aliveIds.add(o.id);
+        let g = views.get(o.id);
+        if (!g) {
+          g = fromContext(bulletContext(4));
+          app.stage.addChild(g);
+          views.set(o.id, g);
+        }
+        place(g, o.x, o.y, 0, 1);
+      }
+
+      for (const [id, g] of views.entries()) {
+        if (!aliveIds.has(id)) {
+          g.removeFromParent();
+          views.delete(id);
+        }
+      }
+    };
+
+    app.ticker.add(frame);
+    app.start();
+
+    teardown = (): void => { app.ticker.remove(frame); app.destroy(); };
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

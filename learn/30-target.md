@@ -287,3 +287,75 @@ The shipped game has no targets at all — it damages ships and nothing else —
 place the course adds an entity kind the multiplayer build never needed. Read the flat two-array
 version it grew out of in [Simulation](../docs/#/simulation), then compare: adding `Target` here
 was one file and zero edits to `collide`, `stepWorld` or the renderer.
+
+```preview for=target
+import { createApp } from 'render/app';
+import { makeStepper } from 'core/loop';
+import { World } from 'sim/world';
+import { Ship } from 'sim/ship';
+import { Bullet } from 'sim/bullet';
+import { Target, spawnRing } from 'sim/target';
+import { stepWorld } from 'sim/tick';
+import { BASE, DT } from 'core/constants';
+import { KIND_SHIP, KIND_BULLET, KIND_TARGET } from 'sim/object';
+import { IN_FIRE, IN_RIGHT } from 'core/input';
+import { Graphics, GraphicsContext } from 'pixi.js';
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    
+    const w = new World({...BASE});
+    const s = w.add(new Ship());
+    s.x = 800; s.y = 450; s.radius = 14; s.hp = 100;
+    spawnRing(w, 8, 60);
+
+    const views = new Map<number, Graphics>();
+    const SHIP_CTX = new GraphicsContext().poly([14, 0, -11, 10, -11, -10], true).fill(0x4da3ff);
+    const BULLET_CTX = new GraphicsContext().circle(0,0,4).fill(0xffffff);
+    const TARGET_CTX = new GraphicsContext().circle(0,0,20).stroke({width:3, color:0xa98fd4});
+    const stepper = makeStepper(1000 / 60, 8);
+
+    const frame = () => {
+      stepper.advance(app.ticker.deltaMS, () => {
+        s.k = IN_FIRE | IN_RIGHT;
+        stepWorld(w, DT);
+      });
+
+      const aliveIds = new Set<number>();
+      for (const o of w.objects) {
+        aliveIds.add(o.id);
+        let g = views.get(o.id);
+        if (!g) {
+          g = o.kind === KIND_SHIP ? new Graphics(SHIP_CTX) :
+              o.kind === KIND_BULLET ? new Graphics(BULLET_CTX) :
+              new Graphics(TARGET_CTX);
+          app.stage.addChild(g);
+          views.set(o.id, g);
+        }
+        g.position.set(o.x, o.y);
+        g.rotation = o.rot;
+        if (o.kind === KIND_TARGET) g.alpha = o.hp > 0 ? 1 : 0.2;
+      }
+
+      for (const [id, g] of views.entries()) {
+        if (!aliveIds.has(id)) {
+          g.removeFromParent();
+          views.delete(id);
+        }
+      }
+    };
+
+    app.ticker.add(frame);
+    app.start();
+
+    teardown = (): void => { app.ticker.remove(frame); app.destroy(); };
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

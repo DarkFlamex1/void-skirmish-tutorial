@@ -234,7 +234,7 @@ html[data-theme="light"] .ico-moon { display: block; }
 
 /* ---------- content ---------- */
 
-.main { flex: 1 1 auto; min-width: 0; padding: 30px 40px 96px; }
+main.main { flex: 1 1 auto; min-width: 0; padding: 30px 40px 96px; }
 .doc { max-width: 82ch; margin: 0 auto; }
 .doc[aria-busy="true"] { opacity: 0.4; }
 
@@ -383,7 +383,7 @@ h1:hover .anchor, h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, .anchor:
     translate: -102% 0; transition: translate var(--tap);
   }
   body.nav-open .sidebar { translate: 0 0; }
-  .main { padding: 22px 18px 80px; }
+  main.main { padding: 22px 18px 80px; }
   .search-kbd { display: none; }
 }
 

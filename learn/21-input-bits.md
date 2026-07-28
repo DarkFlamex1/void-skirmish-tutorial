@@ -160,3 +160,66 @@ Input is one number because that number is the unit of everything downstream.
 held keys once per fixed tick and ORs them into one of these numbers; every layer after it sees the
 number and never the keyboard. See [prediction.md](../docs/#/prediction) for how the shipped game
 replays them.
+
+```preview for=input-bits
+import { createApp } from 'render/app';
+import { Graphics } from 'pixi.js';
+import { IN_THRUST, IN_LEFT, IN_RIGHT, IN_FIRE, has, withBit } from 'core/input';
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    
+    const g = new Graphics();
+    app.stage.addChild(g);
+    
+    let k = 0;
+    const update = () => {
+      g.clear();
+      const drawKey = (x: number, y: number, active: boolean) => {
+        g.roundRect(x, y, 60, 60, 8).fill(active ? 0x4da3ff : 0x222222);
+      };
+      drawKey(800 - 30, 450 - 80, has(k, IN_THRUST));
+      drawKey(800 - 100, 450, has(k, IN_LEFT));
+      drawKey(800 + 40, 450, has(k, IN_RIGHT));
+      drawKey(800 - 30, 450 + 80, has(k, IN_FIRE));
+    };
+
+    const down = (e: KeyboardEvent) => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') k = withBit(k, IN_THRUST, true);
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') k = withBit(k, IN_LEFT, true);
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') k = withBit(k, IN_RIGHT, true);
+      if (e.code === 'Space') k = withBit(k, IN_FIRE, true);
+      update(); e.preventDefault();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') k = withBit(k, IN_THRUST, false);
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') k = withBit(k, IN_LEFT, false);
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') k = withBit(k, IN_RIGHT, false);
+      if (e.code === 'Space') k = withBit(k, IN_FIRE, false);
+      update();
+    };
+
+    canvas.tabIndex = 0;
+    canvas.addEventListener('keydown', down);
+    canvas.addEventListener('keyup', up);
+    canvas.addEventListener('blur', () => { k = 0; update(); });
+
+    update();
+    app.start();
+    canvas.focus();
+
+    teardown = (): void => {
+      canvas.removeEventListener('keydown', down);
+      canvas.removeEventListener('keyup', up);
+      app.destroy();
+    };
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

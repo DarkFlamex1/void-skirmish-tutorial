@@ -262,3 +262,84 @@ interpolates *inside* `view()`, because it must render 110 ms in the past to hav
 blend between. Two different answers to "where is this entity right now", one type, and no consumer
 that needs to know which it got. The shipped game splits its two roles the same way, down to the
 `view()` line: [Sessions](../docs/#/sessions).
+
+```preview for=session-seam
+import { createApp } from 'render/app';
+import { makeStepper } from 'core/loop';
+import { createLocalSession } from 'game/session';
+import { BASE } from 'core/constants';
+import { KIND_SHIP, KIND_BULLET, KIND_TARGET } from 'sim/object';
+import { Graphics, GraphicsContext } from 'pixi.js';
+
+const KEYS: Record<string, number> = {
+  ArrowUp: 1, KeyW: 1, ArrowLeft: 2, KeyA: 2, ArrowRight: 4, KeyD: 4, Space: 8, KeyJ: 8,
+};
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    
+    const session = createLocalSession({...BASE}, 8);
+    const SHIP_CTX = new GraphicsContext().poly([14, 0, -11, 10, -11, -10], true).fill(0x4da3ff);
+    const BULLET_CTX = new GraphicsContext().circle(0,0,4).fill(0xffffff);
+    const TARGET_CTX = new GraphicsContext().circle(0,0,20).stroke({width:3, color:0xa98fd4});
+    
+    const views = new Map<number, Graphics>();
+    let k = 0;
+    const down = (e: KeyboardEvent) => { if (KEYS[e.code]) { k |= KEYS[e.code]; e.preventDefault(); } };
+    const up = (e: KeyboardEvent) => { if (KEYS[e.code]) k &= ~KEYS[e.code]; };
+    canvas.tabIndex = 0;
+    canvas.addEventListener('keydown', down);
+    canvas.addEventListener('keyup', up);
+    canvas.addEventListener('blur', () => k = 0);
+
+    const stepper = makeStepper(1000 / 60, 8);
+
+    const frame = () => {
+      stepper.advance(app.ticker.deltaMS, () => session.tick(k));
+
+      const v = session.view();
+      const aliveIds = new Set<number>();
+      for (let i=0; i<v.n; i++) {
+        const o = v.objects[i];
+        aliveIds.add(o.id);
+        let g = views.get(o.id);
+        if (!g) {
+          g = o.kind === KIND_SHIP ? new Graphics(SHIP_CTX) :
+              o.kind === KIND_BULLET ? new Graphics(BULLET_CTX) :
+              new Graphics(TARGET_CTX);
+          app.stage.addChild(g);
+          views.set(o.id, g);
+        }
+        g.position.set(o.x, o.y);
+        g.rotation = o.rot;
+        if (o.kind === KIND_TARGET) g.alpha = o.hp > 0 ? 1 : 0.2;
+      }
+
+      for (const [id, g] of views.entries()) {
+        if (!aliveIds.has(id)) {
+          g.removeFromParent();
+          views.delete(id);
+        }
+      }
+    };
+
+    app.ticker.add(frame);
+    app.start();
+    canvas.focus();
+
+    teardown = (): void => {
+      canvas.removeEventListener('keydown', down);
+      canvas.removeEventListener('keyup', up);
+      app.ticker.remove(frame);
+      app.destroy();
+    };
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

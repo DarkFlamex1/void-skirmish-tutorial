@@ -282,3 +282,97 @@ stream directly.
 
 Read the flat original, which names `Ship` on purpose:
 [simulation — `src/sim/step.ts`](../docs/#/simulation).
+
+```preview for=collide
+import { createApp } from 'render/app';
+import { shipContext, bulletContext, fromContext } from 'render/shapes';
+import { place } from 'render/transform';
+import { makeStepper } from 'core/loop';
+import { World } from 'sim/world';
+import { Ship } from 'sim/ship';
+import { Bullet } from 'sim/bullet';
+import { GameObject, KIND_TARGET } from 'sim/object';
+import { collide } from 'sim/collide';
+import { BASE, DT } from 'core/constants';
+import { IN_FIRE } from 'core/input';
+import { Graphics, GraphicsContext } from 'pixi.js';
+
+class Dummy extends GameObject {
+  readonly kind = KIND_TARGET;
+  onHit(dmg: number): void {
+    this.hp -= dmg;
+    if (this.hp < 0) this.hp = 0;
+  }
+  update() { if (this.hp <= 0) this.hp = this.hpMax; }
+  write() {} read() {}
+}
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    
+    const w = new World({...BASE});
+    const s = w.add(new Ship());
+    s.x = 400; s.y = 450; s.rot = 0; s.radius = 14; s.hp = 100;
+    
+    const dummies: Dummy[] = [];
+    for (let i=0; i<5; i++) {
+      const d = w.add(new Dummy());
+      d.x = 1000; d.y = 200 + i*125; d.radius = 20; d.hp = d.hpMax = 60;
+      dummies.push(d);
+    }
+    w.flush();
+
+    const views = new Map<number, Graphics>();
+    const DUMMY_CTX = new GraphicsContext().circle(0,0,20).fill(0xa98fd4);
+    const stepper = makeStepper(1000 / 60, 8);
+    let sweep = 0;
+
+    const frame = () => {
+      stepper.advance(app.ticker.deltaMS, () => {
+        sweep += DT;
+        s.rot = Math.sin(sweep) * 0.5;
+        s.k = IN_FIRE;
+        
+        w.events.length = 0;
+        for (const o of w.objects) if (o.alive) o.update(DT, w);
+        collide(w);
+        w.flush();
+      });
+
+      const aliveIds = new Set<number>();
+      for (const o of w.objects) {
+        aliveIds.add(o.id);
+        let g = views.get(o.id);
+        if (!g) {
+          g = o instanceof Ship ? fromContext(shipContext(0x4da3ff)) :
+              o instanceof Bullet ? fromContext(bulletContext(4)) :
+              new Graphics(DUMMY_CTX);
+          app.stage.addChild(g);
+          views.set(o.id, g);
+        }
+        place(g, o.x, o.y, o.rot, 1);
+        if (o.kind === KIND_TARGET) g.alpha = o.hp > 0 ? 1 : 0.2;
+      }
+
+      for (const [id, g] of views.entries()) {
+        if (!aliveIds.has(id)) {
+          g.removeFromParent();
+          views.delete(id);
+        }
+      }
+    };
+
+    app.ticker.add(frame);
+    app.start();
+
+    teardown = (): void => { app.ticker.remove(frame); app.destroy(); };
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

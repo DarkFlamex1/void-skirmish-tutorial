@@ -135,3 +135,41 @@ Use a `while` loop to run `step()` and subtract `stepMs`.
 A fixed timestep is a strict networking requirement: floating-point math across different frame rates yields completely different positions within seconds.
 
 Read more about loops in [Sessions](../docs/#/sessions).
+
+```preview for=fixed-loop
+import { createApp } from 'render/app';
+import { shipContext, fromContext } from 'render/shapes';
+import { place } from 'render/transform';
+import { makeStepper } from 'core/loop';
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    
+    const ship = fromContext(shipContext(0x4da3ff));
+    app.stage.addChild(ship);
+
+    const stepper = makeStepper(1000 / 60, 8);
+    let simX = 100;
+    const speed = 300;
+
+    const frame = () => {
+      stepper.advance(app.ticker.deltaMS, () => {
+        simX += speed * (1/60);
+        if (simX > 1500) simX = 100;
+      });
+      place(ship, simX, 450, 0, 2);
+    };
+
+    app.ticker.add(frame);
+    app.start();
+    teardown = (): void => { app.ticker.remove(frame); app.destroy(); };
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

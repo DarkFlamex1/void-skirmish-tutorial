@@ -15,11 +15,9 @@
 /* globals monaco, require, LESSONS, EX, BY_PATH, routeOf, progress, recordProgress, escapeHtml */
 
 const MONACO_DIR = 'vendor/monaco';
-// `.js`, not `.mjs`: plenty of static servers (python -m http.server among them) hand `.mjs`
-// back as text/plain, and a browser refuses to evaluate that as a module.
-const PIXI_URL = new URL('vendor/pixi.min.js', location.href).href;
-const HARNESS_URL = new URL('harness.js', location.href).href;
-const RUNNER_URL = new URL('runner.js', location.href).href;
+const PIXI_URL = new URL('vendor/pixi.min.js?v=2', location.href).href;
+const HARNESS_URL = new URL('harness.js?v=2', location.href).href;
+const RUNNER_URL = new URL('runner.js?v=2', location.href).href;
 const RUN_TIMEOUT_MS = 3000;
 
 /**
@@ -88,7 +86,7 @@ function bootMonaco() {
     require.config({ paths: { vs: `${MONACO_DIR}/vs` } });
     require(['vs/editor/editor.main'], resolve);
   })).then(async () => {
-    const res = await fetch('vendor/pixi.d.ts.txt', { cache: 'force-cache' });
+    const res = await fetch('vendor/pixi.d.ts.txt?v=2');
     if (!res.ok) throw new Error(`vendor/pixi.d.ts.txt: HTTP ${res.status}`);
     const pixiDts = await res.text();
 

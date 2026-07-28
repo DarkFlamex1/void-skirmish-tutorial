@@ -200,3 +200,74 @@ the ship, and it wraps the listener registration in a `typeof window !== 'undefi
 module stays importable in a DOM-free test run, where `readInput()` then correctly returns `0`. See
 [presentation — input, canvas, HUD](../docs/#/presentation) for that version, and
 [prediction](../docs/#/prediction) for what the sampled number is later used for.
+
+```preview for=keyboard
+import { createApp } from 'render/app';
+import { makeStepper } from 'core/loop';
+import { createLocalSession } from 'game/session';
+import { createInput } from 'input/keyboard';
+import { BASE } from 'core/constants';
+import { KIND_SHIP, KIND_BULLET, KIND_TARGET } from 'sim/object';
+import { Graphics, GraphicsContext } from 'pixi.js';
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    
+    const session = createLocalSession({...BASE}, 8);
+    const input = createInput(canvas);
+    canvas.tabIndex = 0;
+    
+    const SHIP_CTX = new GraphicsContext().poly([14, 0, -11, 10, -11, -10], true).fill(0x4da3ff);
+    const BULLET_CTX = new GraphicsContext().circle(0,0,4).fill(0xffffff);
+    const TARGET_CTX = new GraphicsContext().circle(0,0,20).stroke({width:3, color:0xa98fd4});
+    const views = new Map<number, Graphics>();
+    const stepper = makeStepper(1000 / 60, 8);
+
+    const frame = () => {
+      stepper.advance(app.ticker.deltaMS, () => session.tick(input.read()));
+
+      const v = session.view();
+      const aliveIds = new Set<number>();
+      for (let i=0; i<v.n; i++) {
+        const o = v.objects[i];
+        aliveIds.add(o.id);
+        let g = views.get(o.id);
+        if (!g) {
+          g = o.kind === KIND_SHIP ? new Graphics(SHIP_CTX) :
+              o.kind === KIND_BULLET ? new Graphics(BULLET_CTX) :
+              new Graphics(TARGET_CTX);
+          app.stage.addChild(g);
+          views.set(o.id, g);
+        }
+        g.position.set(o.x, o.y);
+        g.rotation = o.rot;
+        if (o.kind === KIND_TARGET) g.alpha = o.hp > 0 ? 1 : 0.2;
+      }
+
+      for (const [id, g] of views.entries()) {
+        if (!aliveIds.has(id)) {
+          g.removeFromParent();
+          views.delete(id);
+        }
+      }
+    };
+
+    app.ticker.add(frame);
+    app.start();
+    canvas.focus();
+
+    teardown = (): void => {
+      input.dispose();
+      app.ticker.remove(frame);
+      app.destroy();
+    };
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```

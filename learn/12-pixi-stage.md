@@ -152,3 +152,35 @@ simulates and on one that only listens.
 The finished game keeps three containers for the same reasons and never sorts them.
 [The presentation layer](../docs/#/presentation) walks that code; the one-way layer rule behind it
 is stated as an invariant in [the architecture overview](../docs/#/architecture).
+
+```preview for=pixi-stage
+import { Graphics } from 'pixi.js';
+import { createApp } from 'render/app';
+import { buildStage } from 'render/stage';
+
+export function mount(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let teardown = (): void => {};
+
+  void (async () => {
+    const app = await createApp(canvas);
+    if (stopped) { app.destroy(); return; }
+    
+    const layers = buildStage(app);
+
+    const b = new Graphics().rect(750, 400, 100, 100).fill(0x555555);
+    layers.bullets.addChild(b);
+    
+    const t = new Graphics().rect(775, 425, 100, 100).fill(0xa98fd4);
+    layers.targets.addChild(t);
+
+    const s = new Graphics().rect(800, 450, 100, 100).fill(0x4da3ff);
+    layers.ships.addChild(s);
+
+    app.start();
+    teardown = (): void => app.destroy();
+  })();
+
+  return () => { stopped = true; teardown(); };
+}
+```
