@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Void Skirmish — Learn</title>
+<link rel="icon" href="../public/favicon.svg" />
+<link rel="stylesheet" href="learn.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <button class="icon-btn nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+
+  <a class="brand" href="#/00-orientation">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-text">Void Skirmish <span class="brand-sub">learn</span></span>
+  </a>
+
+  <div class="search" id="search">
+    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+    <input id="searchInput" type="search" placeholder="Search the course" autocomplete="off" spellcheck="false"
+           role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" />
+    <kbd class="search-kbd" id="searchKbd">/</kbd>
+    <div class="results" id="searchResults" role="listbox" hidden></div>
+  </div>
+
+  <nav class="topbar-links" aria-label="Sections">
+    <a href="#/10-pixi-app">Pixi</a>
+    <a href="#/23-gameobject">Objects</a>
+    <a href="#/42-present">Render</a>
+    <a href="#/62-host">Net</a>
+  </nav>
+
+  <button class="icon-btn" id="exportBtn" aria-label="Export project" title="Export project">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8 10.5l4 4 4-4M4.5 17v2.5h15V17"/></svg>
+  </button>
+
+  <button class="icon-btn" id="themeToggle" aria-label="Toggle colour theme" title="Toggle theme">
+    <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
+    <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+  </button>
+
+  <div class="progress" id="progress"></div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <nav id="docNav" aria-label="Lessons"></nav>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <main class="main" id="main">
+    <article class="doc" id="doc" aria-busy="true"></article>
+    <nav class="pager" id="pager" aria-label="Previous and next lesson"></nav>
+  </main>
+</div>
+
+<script src="vendor/marked.min.js"></script>
+<script src="learn.js"></script>
+<script src="workbench.js"></script>
+<script src="export.js"></script>
+</body>
+</html>

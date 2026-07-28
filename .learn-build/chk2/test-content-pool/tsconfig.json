@@ -1,0 +1,52 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "esnext",
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
+    "types": [],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "paths": {
+      "core/*": [
+        "./src/core/*"
+      ],
+      "sim/*": [
+        "./src/sim/*"
+      ],
+      "game/*": [
+        "./src/game/*"
+      ],
+      "render/*": [
+        "./src/render/*"
+      ],
+      "input/*": [
+        "./src/input/*"
+      ],
+      "audio/*": [
+        "./src/audio/*"
+      ],
+      "content/*": [
+        "./src/content/*"
+      ],
+      "net/*": [
+        "./src/net/*"
+      ],
+      "hud/*": [
+        "./src/hud/*"
+      ]
+    },
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "files": [
+    "src/vitest.d.ts",
+    "src/content/pool.test.ts"
+  ]
+}
