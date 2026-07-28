@@ -11,7 +11,7 @@ const testUrl = new URL(self.location.href).searchParams.get('test');
 
 (async () => {
   try {
-    const H = await import('./harness.js');
+    const H = await import('./harness.js?v=2');
     H.__reset();
     await import(testUrl);
     self.postMessage({ results: await H.__run() });

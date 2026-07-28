@@ -342,7 +342,9 @@ function runInWorker(testUrl) {
   return new Promise((resolve) => {
     let worker;
     try {
-      worker = new Worker(`${RUNNER_URL}?test=${encodeURIComponent(testUrl)}`, { type: 'module' });
+      const workerUrl = new URL(RUNNER_URL);
+      workerUrl.searchParams.set('test', testUrl);
+      worker = new Worker(workerUrl.href, { type: 'module' });
     } catch (err) {
       resolve({ error: `could not start the test worker: ${err.message || err}` });
       return;
